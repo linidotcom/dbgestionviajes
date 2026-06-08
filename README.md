@@ -171,7 +171,7 @@ dir respaldos\
 
 ---
 
-## La prueba de fuego: romper y recuperar 🔥
+## La prueba de fuego: romper y recuperar 
 
 Un respaldo no sirve de nada si nunca lo pruebas. Así que hice lo más bruto:
 **borré una tabla entera a propósito** para ver si la podía recuperar.
@@ -208,7 +208,7 @@ volver a su lugar.
 
 ---
 
-## Las cosas que se me rompieron en el camino 🐛
+## Las cosas que se me rompieron en el camino 
 
 No todo salió a la primera. Estos fueron mis tropiezos y cómo los arreglé:
 
