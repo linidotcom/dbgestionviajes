@@ -21,7 +21,7 @@ Para esto usé **Docker Compose**, **MySQL 8.0**, **Python con Faker** y **mysql
 
 ## Cómo pensé las tablas
 
-Primero pensé que cosas hay en una empresa y salió: un **conductor** maneja un **vehículo**, que sale de un
+Primero pensé que cosas hay en una empresa y su flujo de trabajo, por lo que pensé que un **conductor** maneja un **vehículo**, que sale de un
 **centro de distribución** y le lleva un paquete a un **cliente** y cada entrega
 va dejando un rastro de **eventos**.
 
@@ -39,20 +39,20 @@ erDiagram
 Y la lógica de cada una:
 
 - **conductor** → las personas que manejan. El correo y la licencia son únicos
-  porque no puede haber dos conductores con la misma licencia.
-- **vehiculo** → las motos, furgonetas y camiones. La placa es única. Puede estar
-  sin conductor asignado, por eso ese campo se permite vacío.
+  porque no puede haber dos conductores con la misma licencia
+- **vehiculo** → las motos, furgonetas y camiones. La placa es única y puede estar
+  sin conductor asignado, por eso ese campo se permite vacío
 - **centro_distribucion** → los almacenes desde donde salen los paquetes. Guardo
-  latitud y longitud para ubicarlos en el mapa.
-- **cliente** → quien recibe el paquete, también con su ubicación.
-- **entrega** → el corazón del sistema. Conecta al cliente, el centro y el
-  vehículo, y guarda fechas, peso, costo y en qué estado va.
-- **evento_entrega** → la "historia" de cada entrega, paso por paso.
+  latitud y longitud para ubicarlos en el mapa
+- **cliente** → quien recibe el paquete, también con su ubicación
+- **entrega** → Conecta al cliente, el centro y el
+  vehículo, y guarda fechas, peso, costo y en qué estado van
+- **evento_entrega** → el historial de cada entrega, paso por paso
 
-**Lo importante: las tablas están conectadas y se cuidan entre sí.** Por ejemplo,
+**Las tablas están conectadas entre sí.** Por ejemplo,
 si borro un cliente se borran sus entregas, pero si
-quito un conductor, su vehículo no desaparece, solo queda libre y un centro con
-entregas no se puede borrar, para no perder el historial
+quito un conductor su vehículo no desaparece, solo queda libre y un centro con
+entregas no se puede borrar para no perder el historial
 
 ```
 entrega.cliente_id    → cliente              
@@ -102,16 +102,14 @@ pip install faker mysql-connector-python
 
 ### 5. Llenar la base con datos
 
-Aquí es donde se pone divertido. El script inventa cientos de registros
-coherentes (los clientes quedan repartidos cerca de su centro, las fechas tienen
-sentido, etc.):
+El script inventa cientos de registros
 
 ```cmd
 python cargar_datos.py
 ```
 
-Me cargó **40 conductores, 35 vehículos, 6 centros, 300 clientes, 800 entregas
-y más de 2.600 eventos** de rastreo.
+Me cargó 40 conductores, 35 vehículos, 6 centros, 300 clientes, 800 entregas
+y más de 2.600 eventos de rastreo.
 
 ![Carga de datos completada](capturas/paso5.png)
 
@@ -127,9 +125,9 @@ docker exec -it fleetsync_db mysql -uadmin -padminpass DBFLEETSYNC -e "SELECT CO
 
 ## El respaldo: cómo funciona por dentro
 
-Esta parte me pareció la más interesante. El script `backup_db.py` hace tres cosas:
+El script `backup_db.py` hace tres cosas:
 
-**1. Saca la copia.** Le pide a MySQL (dentro del contenedor) que vuelque toda la
+**1. Saca la copia.** Le pide a MySQL que pase toda la
 base a un archivo `.sql`. Por dentro corre algo así:
 
 ```
@@ -138,26 +136,24 @@ docker exec fleetsync_db mysqldump -uadmin -padminpass --single-transaction --ro
 
 ¿Y esos flags raros qué hacen?
 - `--single-transaction` → saca la "foto" sin congelar la base, así no se frena el
-  trabajo mientras se respalda (clave en un sistema real).
+  trabajo mientras se respalda.
 - `--routines` y `--triggers` → no se olvida de los procedimientos ni los triggers.
 - `--databases` → incluye el "crear base de datos" dentro del archivo, para poder
-  reconstruirla desde cero si hiciera falta.
+  hacerla  desde cero si hiciera falta.
 
-**2. Revisa que la copia sirva.** No basta con generar el archivo: el script
+**2. Revisisón.** No basta con generar el archivo: el script
 comprueba que no esté vacío y que termine con la marca `Dump completed` que pone
-mysqldump al final. Si algo salió mal, borra el archivo a medias.
+mysqldump al final, si algo salió mal, borra el archivo
 
-**3. Limpia lo viejo.** Tiene una regla de retención de **7 días**: cualquier
-respaldo más viejo que eso lo borra automáticamente, para que el disco no se
-llene de copias antiguas.
-
+**3. Limpia lo viejo.** Tiene una regla de 7 días, cualquier
+respaldo más viejo que eso lo borra automáticamente
 Lo corrí así:
 
 ```cmd
 python backup_db.py
 ```
 
-Me generó un archivo de unos 390 KB y me confirmó la validación.
+Me generó un archivo y me confirmó la validación.
 
 ![Respaldo creado y validado](capturas/paso7.png)
 
@@ -171,10 +167,9 @@ dir respaldos\
 
 ---
 
-## La prueba de fuego: romper y recuperar 
+## Recuperación
 
-Un respaldo no sirve de nada si nunca lo pruebas. Así que hice lo más bruto:
-**borré una tabla entera a propósito** para ver si la podía recuperar.
+Borré una tabla entera para ver si la podía recuperar.
 
 Primero conté cuántas filas tenía y la eliminé:
 
@@ -183,8 +178,8 @@ docker exec -it fleetsync_db mysql -uadmin -padminpass DBFLEETSYNC -e "SELECT CO
 docker exec -it fleetsync_db mysql -uadmin -padminpass DBFLEETSYNC -e "DROP TABLE evento_entrega; SHOW TABLES;"
 ```
 
-Aquí se ve el "antes": la tabla tenía 2.619 filas y, tras borrarla, quedan solo
-5 tablas (ya no aparece `evento_entrega`):
+Aquí se ve el antes, la tabla tenía 2.619 filas y, tras borrarla, quedan solo
+5 tablas (no aparece `evento_entrega`):
 
 ![Tabla borrada: quedan solo 5 tablas](capturas/paso9.png)
 
@@ -194,7 +189,7 @@ Después la recuperé desde el respaldo:
 docker exec -i fleetsync_db mysql -uadmin -padminpass < respaldos\backup_DBFLEETSYNC_20260607_213135.sql
 ```
 
-Y al revisar de nuevo… ¡volvió completita, con sus 2.619 filas!
+Y al revisar la tabla habia vuelto
 
 ```cmd
 docker exec -it fleetsync_db mysql -uadmin -padminpass DBFLEETSYNC -e "SHOW TABLES; SELECT COUNT(*) FROM evento_entrega;"
@@ -203,29 +198,22 @@ docker exec -it fleetsync_db mysql -uadmin -padminpass DBFLEETSYNC -e "SHOW TABL
 ![Tabla recuperada: las 6 tablas de vuelta](capturas/paso10.png)
 
 Funcionó porque el archivo de respaldo trae las instrucciones para volver a crear
-la tabla y meterle todos los datos otra vez. Fue muy satisfactorio ver el número
-volver a su lugar.
-
+la tabla y meterle todos los datos otra vez.
 ---
 
-## Las cosas que se me rompieron en el camino 
+## Las cosas que se me rompieron
 
-No todo salió a la primera. Estos fueron mis tropiezos y cómo los arreglé:
+No todo me salió bien s la primera 
 
 - **"no configuration file provided"** al correr `docker compose up -d`. Resulta
-  que estaba en una carpeta donde no estaban los archivos del proyecto. Los moví
+  que estaba en una carpeta donde no estaban los archivos del proyecto entonces los moví
   todos juntos a la misma carpeta y listo.
 - **Editaba `init.sql` y los cambios no aparecían.** Aprendí que ese archivo solo
-  se ejecuta la primera vez que se crea la base. Para forzarlo hay que reiniciar
+  se ejecuta la primera vez que se crea la basey para forzarlo hay que reiniciar
   desde cero con `docker compose down -v` y volver a levantar.
-- **Comandos de PowerShell que no servían en CMD.** Cosas como `Get-Content` o
-  `Copy-Item` no existen en CMD; ahí se usa `<` para redirigir y `copy` para copiar.
-- **Correos y placas repetidos** al generar muchos datos. Lo solucioné pidiéndole
-  a Faker que generara valores únicos.
-- **Acentos y la ñ se veían raros.** Se arregló poniendo la base de datos en
-  `utf8mb4`.
+- **Correos y placas repetidos** al generar muchos datos lo solucioné generando valores únicos.
 
----
+--
 
 ## El respaldo final, con mi nombre
 
@@ -241,13 +229,12 @@ copy respaldos\backup_DBFLEETSYNC_20260607_213135.sql respaldos\LuisDiaz_FleetSy
 
 **Sobre la relación entre el diseño de las tablas y los datos:**
 Me di cuenta de que un buen diseño no solo guarda datos, sino que los protege, las reglas
-que puse  hicieron que fuera casi imposible meter información incoherente, diseñar bien al principio ahorra
-muchos problemas después.
+que puse hicieron que fuera muy complicado meter información incoherente, diseñar bien al principio ahorra
+muchos problemas después (lo digo por experiencia propia).
 
 **Cómo cambiaría las cosas si esto creciera a millones de registros:**
 A gran escala tendría que insertar los datos por lotes, partir las tablas grandes por fecha y
-agregar más índices. Y el respaldo en `.sql` ya no aguantaría, usaría copias
-incrementales y las guardaría en la nube
+agregar más índices.
 
 **Por qué los respaldos automáticos importan tanto en el mundo real:**
 Porque los accidentes pasan cuando menos los esperas, automatizarlos, validarlos y probar
