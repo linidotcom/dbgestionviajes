@@ -240,19 +240,15 @@ copy respaldos\backup_DBFLEETSYNC_20260607_213135.sql respaldos\LuisDiaz_FleetSy
 ## Lo que me llevo de todo esto
 
 **Sobre la relación entre el diseño de las tablas y los datos:**
-Me di cuenta de que un buen diseño no solo guarda datos, los *protege*. Las reglas
-que puse (campos únicos, estados cerrados, claves foráneas) hicieron que fuera
-casi imposible meter información incoherente. Diseñar bien al principio me ahorró
+Me di cuenta de que un buen diseño no solo guarda datos, sino que los protege, las reglas
+que puse  hicieron que fuera casi imposible meter información incoherente, diseñar bien al principio ahorra
 muchos problemas después.
 
 **Cómo cambiaría las cosas si esto creciera a millones de registros:**
-Lo que hice está bien para un laboratorio, pero a gran escala tendría que insertar
-los datos por lotes (no de uno en uno), partir las tablas grandes por fecha y
-agregar más índices. Y el respaldo en `.sql` ya no aguantaría: usaría copias
-incrementales y las guardaría en la nube, no en mi disco.
+A gran escala tendría que insertar los datos por lotes, partir las tablas grandes por fecha y
+agregar más índices. Y el respaldo en `.sql` ya no aguantaría, usaría copias
+incrementales y las guardaría en la nube
 
 **Por qué los respaldos automáticos importan tanto en el mundo real:**
-Porque los accidentes pasan cuando menos los esperas, y confiar en que alguien
-"se acuerde" de hacer la copia es un error. Automatizarlos, validarlos y probar
-que de verdad se pueden restaurar es lo que separa un respaldo de verdad de una
-falsa sensación de seguridad. Esta práctica me lo dejó clarísimo.
+Porque los accidentes pasan cuando menos los esperas, automatizarlos, validarlos y probar
+que de verdad se pueden restaurar es algo que ahorra muchas cosas.
