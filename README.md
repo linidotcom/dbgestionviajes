@@ -2,30 +2,28 @@
 
 ## ¿Qué hay dentro del proyecto?
 
-Archivos que trabajan juntos:
+Archivos para levantar el proyecto:
 
 ```
 gestionviajes/
 ├── docker-compose.yml   → levanta MySQL en un contenedor
 ├── init.sql             → crea las 6 tablas
-├── cargar_datos.py      → llena la base con datos falsos pero realistas
-├── backup_db.py         → hace el respaldo y borra los viejos
+├── cargar_datos.py      → llena la base con datos
+├── backup_db.py         → hace los respaldos
 ├── restaurar_db.py      → restaura desde un respaldo
-├── capturas/            → mis pantallazos de cada paso
-└── respaldos/           → aquí caen los archivos .sql del respaldo
+├── capturas/            → mis fotos de evidencia
+└── respaldos/           → archivos de respaldo
 ```
 
-Para esto usé **Docker Compose**, **MySQL 8.0**, **Python con Faker** (para inventar
-nombres, correos, placas, etc.) y **mysqldump** para los respaldos.
+Para esto usé **Docker Compose**, **MySQL 8.0**, **Python con Faker** y **mysqldump** para los respaldos.
 
 ---
 
-## Cómo pensé las tablas (y por qué)
+## Cómo pensé las tablas
 
-Antes de tocar código me senté a pensar qué cosas existen en una empresa de
-entregas. Salió esto: un **conductor** maneja un **vehículo**, que sale de un
-**centro de distribución** y le lleva un paquete a un **cliente**. Cada entrega
-va dejando un rastro de **eventos** (se creó, se recogió, va en camino, se entregó…).
+Primero pensé que cosas hay en una empresa y salió: un **conductor** maneja un **vehículo**, que sale de un
+**centro de distribución** y le lleva un paquete a un **cliente** y cada entrega
+va dejando un rastro de **eventos**.
 
 De ahí salieron mis 6 tablas:
 
@@ -38,7 +36,7 @@ erDiagram
     ENTREGA   ||--o{ EVENTO_ENTREGA : "deja rastro"
 ```
 
-Y la lógica de cada una, en cristiano:
+Y la lógica de cada una:
 
 - **conductor** → las personas que manejan. El correo y la licencia son únicos
   porque no puede haber dos conductores con la misma licencia.
@@ -52,26 +50,23 @@ Y la lógica de cada una, en cristiano:
 - **evento_entrega** → la "historia" de cada entrega, paso por paso.
 
 **Lo importante: las tablas están conectadas y se cuidan entre sí.** Por ejemplo,
-si borro un cliente se borran sus entregas (no tienen sentido sin él); pero si
-quito un conductor, su vehículo no desaparece, solo queda libre; y un centro con
-entregas no se puede borrar, para no perder el historial. Eso lo logré con las
-claves foráneas, y las verifiqué directo en la base:
+si borro un cliente se borran sus entregas, pero si
+quito un conductor, su vehículo no desaparece, solo queda libre y un centro con
+entregas no se puede borrar, para no perder el historial
 
 ```
-entrega.cliente_id    → cliente              (si se borra el cliente → CASCADE)
-entrega.centro_id     → centro_distribucion  (no deja borrar → RESTRICT)
-entrega.vehiculo_id   → vehiculo             (queda en nulo → SET NULL)
-vehiculo.conductor_id → conductor            (queda en nulo → SET NULL)
-evento_entrega.entrega_id → entrega          (se borra junto → CASCADE)
+entrega.cliente_id    → cliente              
+entrega.centro_id     → centro_distribucion  
+entrega.vehiculo_id   → vehiculo             
+vehiculo.conductor_id → conductor           
+evento_entrega.entrega_id → entrega          
 ```
 
 ---
 
-## Manos a la obra: levantando todo
-
 ### 1. Prender la base de datos
 
-Con un solo comando Docker arma el contenedor y crea las tablas solo:
+Con un solo comando Docker se crea el contenedor y  las tablas solo:
 
 ```cmd
 docker compose up -d
